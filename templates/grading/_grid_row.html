@@ -15,6 +15,7 @@
             <input type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off"
                    id="{{ cell.cell_id }}" name="value" value="{% if cell.value is not None %}{{ cell.value }}{% endif %}"
                    data-max="{{ cell.item.max_score }}"
+                   data-original="{% if cell.value is not None %}{{ cell.value }}{% endif %}" data-item-label="{{ cell.item.short_label }}"
                    data-up="{{ cell.up }}" data-down="{{ cell.down }}" data-left="{{ cell.left }}" data-right="{{ cell.right }}"
                    title="{% if error_item_id == cell.item.id %}{{ error_message }}{% endif %}"
                    class="grade-cell-input h-10 w-14 border-2 border-transparent bg-transparent text-center text-sm tabular-nums text-gray-800 outline-none focus:border-brand-accent-600 focus:bg-white

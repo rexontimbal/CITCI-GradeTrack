@@ -31,6 +31,12 @@
             Import from Excel
         </button>
         {% endif %}
+        {% if can_edit %}
+        <label class="flex items-center gap-1.5 text-xs text-gray-600" title="When checked, changing a score that already has a value saves right away -- no confirmation per cell. Always unchecked on page load.">
+            <input type="checkbox" id="quick-edit-toggle" class="h-3.5 w-3.5 rounded border-gray-300 text-brand-accent-600 focus:ring-brand-accent-500">
+            Allow quick edits (skip confirmation)
+        </label>
+        {% endif %}
         <label class="flex items-center gap-1.5 text-xs text-gray-600">
             <input type="checkbox" x-model="showForecast" class="h-3.5 w-3.5 rounded border-gray-300 text-brand-accent-600 focus:ring-brand-accent-500">
             Forecast column

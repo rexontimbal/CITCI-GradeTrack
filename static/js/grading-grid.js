@@ -63,3 +63,36 @@ document.addEventListener("input", function (event) {
     var cleaned = input.value.replace(/[^0-9]/g, "");
     if (cleaned !== input.value) input.value = cleaned;
 });
+
+// Confirm before overwriting a score that already has a value -- never for
+// a blank cell being filled in for the first time, and skipped entirely
+// while the "Allow quick edits" toggle (always unchecked on page load, see
+// templates/grading/_record_tab.html) is on, so an instructor correcting
+// many cells in a row isn't interrupted every time. Independent of
+// static/js/htmx-confirm.js's hx-confirm handling -- this cell has no
+// hx-confirm attribute at all, since the decision depends on the cell's
+// prior value and the toggle, not a fixed message.
+document.addEventListener("htmx:confirm", function (event) {
+    var input = event.target;
+    if (!input.classList || !input.classList.contains("grade-cell-input")) return;
+
+    var original = input.dataset.original || "";
+    var current = input.value.trim();
+    if (original === "" || original === current) return;
+
+    var quickEditToggle = document.getElementById("quick-edit-toggle");
+    if (quickEditToggle && quickEditToggle.checked) return;
+
+    event.preventDefault();
+    var label = input.dataset.itemLabel || "this item";
+    window.dispatchEvent(
+        new CustomEvent("open-confirm", {
+            detail: {
+                message: 'Change the score for "' + label + '" from ' + original + " to " + (current || "blank") + "?",
+                onConfirm: function () {
+                    event.detail.issueRequest(true);
+                },
+            },
+        })
+    );
+});

@@ -430,6 +430,22 @@
 > on its `<form>` — routed through the app's existing shared premium confirm dialog
 > (`static/js/htmx-confirm.js`'s global `htmx:confirm` interception, the same mechanism every other
 > `hx-confirm="..."` attribute in the app already uses) rather than a one-off custom dialog.
+>
+> **2026-12-01 (same day — Class Record: confirm before overwriting an already-scored cell, built):**
+> An instructor changing a Class Record cell that already has a score now gets a confirmation
+> dialog first ("Change the score for ... from X to Y?") — never for a blank cell being filled in
+> for the first time. A per-page "Allow quick edits (skip confirmation)" checkbox
+> (`templates/grading/_record_tab.html`, **always unchecked on page load, by design** — it's a
+> plain, non-persisted checkbox, so a fresh page load/reload always requires confirmation again)
+> lets an instructor correcting many cells in one sitting skip the per-cell interruption instead of
+> confirming every single one. Implemented without any `hx-confirm` attribute on the cell itself
+> (the message/decision depends on the cell's prior value and the toggle, not a fixed string) —
+> `static/js/grading-grid.js` listens for htmx's own `htmx:confirm` event directly (confirmed via
+> the vendored htmx source that this event fires on every request-issuing trigger regardless of
+> whether `hx-confirm` is present, not only when it is), compares the input's new value against a
+> `data-original` attribute baked in at render time, and reuses the same shared `open-confirm`
+> premium dialog (`base.html`) every other confirm in the app already uses — independent of, and
+> unaffected by, `static/js/htmx-confirm.js`'s own separate `hx-confirm`-attribute-based handling.
 
 **Enrollment is out of scope.** CITCI GradeTrack does not handle student enrollment — that is the
 Registrar's own process, outside this system entirely. GradeTrack only stores each class's official

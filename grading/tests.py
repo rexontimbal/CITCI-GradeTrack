@@ -563,6 +563,21 @@ class WholeNumberValidationTests(GradingTestBase):
         self.client.post(reverse("grading:save_cell", args=[self.roster_entry.pk, item.pk]), {"value": "8"})
         self.assertEqual(Score.objects.get(roster_entry=self.roster_entry, item=item).score, 8)
 
+    def test_grid_cell_carries_its_original_value_and_item_label_for_the_js_confirm_gate(self):
+        """Changing a score that already has a value should prompt for
+        confirmation client-side (static/js/grading-grid.js's htmx:confirm
+        listener) unless the "Allow quick edits" toggle is on -- both read
+        off data attributes baked into the cell at render time, not a
+        server round trip, so this only checks they're actually present."""
+        item = self.make_items("Attendance", [10])[0]
+        save_score(self.roster_entry, item, Decimal("8"), self.instructor)
+        self.client.force_login(self.instructor)
+        response = self.client.get(reverse("grading:class_grading", args=[self.class_offering.pk]))
+        self.assertContains(response, 'data-original="8"')
+        self.assertContains(response, "data-item-label=")
+        self.assertContains(response, 'id="quick-edit-toggle"')
+        self.assertContains(response, "Allow quick edits")
+
     def test_assessment_item_form_rejects_max_score_below_1(self):
         from .forms import AssessmentItemForm
 

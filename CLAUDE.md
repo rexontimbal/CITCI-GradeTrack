@@ -410,6 +410,26 @@
 > session without ever generating its migration — `makemigrations` surfaced it as pending drift
 > unrelated to this pass's own changes; committed together since both are schema-harmless
 > `AlterField`s on fields already in production use.
+>
+> **2026-12-01 (Subject editing restricted to Admin; confirm-before-save on the edit form, built):**
+> Confirmed CITCI practice: a Program Head's role in the subject catalog is to **select** an
+> existing subject into their curriculum (the Add Subject modal, unchanged) — never to edit its
+> code/title/units, since the catalog entry is entered once on the Admin side and shared school-
+> wide. This removes the prior "editable if used solely in the head's own scope" carve-out
+> (`academics.scoping.subjects_editable_by`, section 3b) from the Subjects page's UI and from
+> `academics.views.subject_edit` itself, which is now `@role_required(ADMIN)` only — the pencil
+> "Edit" action no longer renders at all on a Program Head's Subjects page (previously shown for a
+> subject used solely in their own scope, with "Shared" text otherwise). `subjects_editable_by`
+> itself is left in place (still directly unit-tested) since nothing else currently calls it; a
+> future caller can still read it as the generic "would scope say this PH exclusively owns this
+> subject" primitive. `SubjectEditForm` (the Program-Head-only form variant) was deleted as dead
+> code — `AdminSubjectForm` is the only form `subject_edit` uses now.
+>
+> Separately, admin's own Edit Subject modal (`templates/academics/_subject_edit_modal.html`) now
+> carries `hx-confirm="Proceed with editing <code>? This changes the subject catalog school-wide."`
+> on its `<form>` — routed through the app's existing shared premium confirm dialog
+> (`static/js/htmx-confirm.js`'s global `htmx:confirm` interception, the same mechanism every other
+> `hx-confirm="..."` attribute in the app already uses) rather than a one-off custom dialog.
 
 **Enrollment is out of scope.** CITCI GradeTrack does not handle student enrollment — that is the
 Registrar's own process, outside this system entirely. GradeTrack only stores each class's official

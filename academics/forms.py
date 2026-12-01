@@ -156,28 +156,16 @@ _UNITS_WIDGET_ATTRS = {"type": "number", "step": "0.5", "min": "0.5", "max": "9.
 
 
 class AdminSubjectForm(StyledModelForm):
-    """Admin can edit any subject's code/title/units/active flag directly
-    — used by the admin prospectus page's edit action. Unlike a Program
-    Head, admin isn't restricted to subjects used solely within one scope
-    (see SubjectEditForm). Code-change restrictions (uniqueness, blocked
-    once released grades reference it) are enforced in the view, not
-    here, since they depend on request context (is this a "Correct code"
-    action, who's asking)."""
+    """Admin-only -- editing the subject catalog itself (code/title/units/
+    active flag) is never a Program Head action; a Program Head only
+    selects subjects into their curriculum (SubjectAddForm below). Code-
+    change restrictions (uniqueness, blocked once released grades
+    reference it) are enforced in the view, not here, since they depend on
+    request context (is this a "Correct code" action)."""
 
     class Meta:
         model = Subject
         fields = ["code", "title", "units", "is_active"]
-        widgets = {"units": forms.NumberInput(attrs=_UNITS_WIDGET_ATTRS)}
-
-
-class SubjectEditForm(StyledModelForm):
-    """A Program Head may edit title/units/code of a subject used solely
-    within their own scope — a code change is still subject to the same
-    view-level uniqueness/released-grades checks as admin's."""
-
-    class Meta:
-        model = Subject
-        fields = ["code", "title", "units"]
         widgets = {"units": forms.NumberInput(attrs=_UNITS_WIDGET_ATTRS)}
 
 

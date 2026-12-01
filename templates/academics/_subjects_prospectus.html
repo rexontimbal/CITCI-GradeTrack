@@ -249,13 +249,11 @@
                         </td>
                         <td class="px-3 py-2 text-right">
                             <div class="flex justify-end gap-1">
-                                {% if is_admin or entry.subject.id in editable_subject_ids %}
+                                {% if is_admin %}
                                 <button hx-get="{% url 'academics:subject_edit' entry.subject.pk %}" hx-target="#modal-content" hx-swap="innerHTML" @click="modalOpen=true"
                                         class="rounded-lg p-1.5 text-gray-600 hover:bg-gray-100" title="Edit">
                                     {% sidebar_icon "pencil" "w-4 h-4" %}
                                 </button>
-                                {% else %}
-                                <span class="text-xs text-gray-500" title="Shared: ask the Admin to edit">Shared</span>
                                 {% endif %}
                                 {% if entry.offering %}
                                 <button type="button"

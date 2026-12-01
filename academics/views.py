@@ -36,7 +36,6 @@ from .forms import (
     SubjectAddExistingForm,
     SubjectAddForm,
     SubjectCodeCorrectionForm,
-    SubjectEditForm,
     TeachingAssignmentForm,
 )
 from . import services
@@ -1207,9 +1206,6 @@ def subjects_home(request):
         context["programs"] = Program.objects.filter(is_active=True).order_by("code")
         context["majors"] = Major.objects.filter(program=program, is_active=True).order_by("code")
     else:
-        context["editable_subject_ids"] = set(
-            scoping.subjects_editable_by(request.user).values_list("id", flat=True)
-        )
         for pill in pills:
             pill["active"] = program.id == pill["program"].id and (
                 (major.id if major else None) == (pill["major"].id if pill["major"] else None)
@@ -1821,27 +1817,27 @@ def _find_code_conflict(code, exclude_pk):
     return None
 
 
-@role_required(ADMIN, PROGRAM_HEAD)
+@role_required(ADMIN)
 def subject_edit(request, pk):
+    """Admin-only -- a Program Head's job is to select subjects into their
+    curriculum (the Add Subject modal), never to edit the catalog entry
+    itself, since it's entered once on the Admin side and shared school-
+    wide. See academics.scoping.subjects_editable_by's docstring/tests for
+    the superseded scope-based rule this replaced."""
     subject = get_object_or_404(Subject, pk=pk)
     original_code = subject.code  # ModelForm.is_valid() mutates form.instance (== subject) in place
-    is_admin = request.user.is_admin_role
-    if not is_admin and not scoping.subjects_editable_by(request.user).filter(pk=subject.pk).exists():
-        raise PermissionDenied("This subject is shared. Ask the Admin to edit it.")
-
-    form_class = AdminSubjectForm if is_admin else SubjectEditForm
     code_locked = services.subject_used_in_released_grades(subject)
 
     def _context(form):
-        return {"form": form, "subject": subject, "is_admin": is_admin, "code_locked": code_locked}
+        return {"form": form, "subject": subject, "is_admin": True, "code_locked": code_locked}
 
     if request.method != "POST":
-        form = form_class(instance=subject)
+        form = AdminSubjectForm(instance=subject)
         if code_locked:
             form.fields["code"].disabled = True
         return render(request, "academics/_subject_edit_modal.html", _context(form))
 
-    form = form_class(request.POST, instance=subject)
+    form = AdminSubjectForm(request.POST, instance=subject)
     if code_locked:
         form.fields["code"].disabled = True
     if not form.is_valid():
@@ -1860,7 +1856,7 @@ def subject_edit(request, pk):
         subject,
         AcademicSetupChangeLog.Action.UPDATED,
         request.user,
-        is_admin_override=is_admin,
+        is_admin_override=True,
     )
     return trigger_response("refreshSubjects", toast="Subject updated.")
 

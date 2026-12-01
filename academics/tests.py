@@ -1699,7 +1699,12 @@ class ProgramHeadSubjectScopeTests(TeachingAssignmentTestBase):
         response = self.client.get(reverse("academics:subject_edit", args=[unplaced.pk]))
         self.assertEqual(response.status_code, 403)
 
-    def test_can_edit_a_subject_used_solely_in_own_scope(self):
+    def test_program_head_cannot_edit_even_a_subject_used_solely_in_own_scope(self):
+        """Editing the subject catalog is admin-only now -- a Program Head
+        only selects subjects into their curriculum (Add Subject), since
+        the catalog entry is entered once on the Admin side and shared
+        school-wide. This used to be allowed for a subject used solely in
+        the head's own scope; that carve-out was removed on request."""
         subject = Subject.objects.create(code="INSCOPE", title="X", units=Decimal("3.0"))
         CurriculumEntry.objects.create(program=self.program_b, year_level=1, term="FIRST", subject=subject)
         self.client.force_login(self.head_b)
@@ -1707,9 +1712,9 @@ class ProgramHeadSubjectScopeTests(TeachingAssignmentTestBase):
             reverse("academics:subject_edit", args=[subject.pk]),
             {"code": "INSCOPE", "title": "Updated Title", "units": "3.0"},
         )
-        self.assertEqual(response.status_code, 204, response.content)
+        self.assertEqual(response.status_code, 403)
         subject.refresh_from_db()
-        self.assertEqual(subject.title, "Updated Title")
+        self.assertEqual(subject.title, "X")
 
     def test_remove_from_curriculum_deletes_entry_not_subject(self):
         subject = Subject.objects.create(code="REMOVEME", title="X", units=Decimal("3.0"))
@@ -2384,10 +2389,10 @@ class EditSubjectCodeTests(TeachingAssignmentTestBase):
         Subject.objects.create(code="TAKEN1", title="X", units=Decimal("3.0"))
         subject = Subject.objects.create(code="FREE1", title="Y", units=Decimal("3.0"))
         CurriculumEntry.objects.create(program=self.program_b, year_level=1, term="FIRST", subject=subject)
-        self.client.force_login(self.head_b)
+        self.client.force_login(self.admin)
         response = self.client.post(
             reverse("academics:subject_edit", args=[subject.pk]),
-            {"code": "taken1", "title": "Y", "units": "3.0"},
+            {"code": "taken1", "title": "Y", "units": "3.0", "is_active": "on"},
         )
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "already exists")
@@ -2403,13 +2408,13 @@ class EditSubjectCodeTests(TeachingAssignmentTestBase):
         class_offering.sections.set([self.section_b])
         GradeSheet.objects.create(class_offering=class_offering, status=GradeSheetStatus.RELEASED)
 
-        self.client.force_login(self.head_b)
+        self.client.force_login(self.admin)
         get_response = self.client.get(reverse("academics:subject_edit", args=[subject.pk]))
         self.assertContains(get_response, "already appears in released grades")
 
         response = self.client.post(
             reverse("academics:subject_edit", args=[subject.pk]),
-            {"code": "NEWCODE1", "title": "X", "units": "3.0"},
+            {"code": "NEWCODE1", "title": "X", "units": "3.0", "is_active": "on"},
         )
         # The code field is server-side disabled once locked -- a posted
         # change to it is silently ignored (title/units still save fine)
@@ -2418,6 +2423,23 @@ class EditSubjectCodeTests(TeachingAssignmentTestBase):
         self.assertEqual(response.status_code, 204, response.content)
         subject.refresh_from_db()
         self.assertEqual(subject.code, "RELEASED1")
+
+    def test_program_head_cannot_reach_subject_edit_at_all(self):
+        subject = Subject.objects.create(code="PHBLOCKED1", title="X", units=Decimal("3.0"))
+        CurriculumEntry.objects.create(program=self.program_b, year_level=1, term="FIRST", subject=subject)
+        self.client.force_login(self.head_b)
+        response = self.client.get(reverse("academics:subject_edit", args=[subject.pk]))
+        self.assertEqual(response.status_code, 403)
+
+    def test_subject_edit_requires_confirmation_before_saving(self):
+        """Admin side: the edit form now carries hx-confirm, routed through
+        the app's shared premium confirm dialog (static/js/htmx-confirm.js)
+        instead of saving on a bare submit click."""
+        subject = Subject.objects.create(code="CONFIRM1", title="X", units=Decimal("3.0"))
+        self.client.force_login(self.admin)
+        response = self.client.get(reverse("academics:subject_edit", args=[subject.pk]))
+        self.assertContains(response, "hx-confirm=")
+        self.assertContains(response, "Proceed with editing")
 
     def test_admin_correct_code_bypasses_block_and_is_logged(self):
         from approvals.models import GradeSheet, GradeSheetStatus

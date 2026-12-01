@@ -446,6 +446,19 @@
 > `data-original` attribute baked in at render time, and reuses the same shared `open-confirm`
 > premium dialog (`base.html`) every other confirm in the app already uses — independent of, and
 > unaffected by, `static/js/htmx-confirm.js`'s own separate `hx-confirm`-attribute-based handling.
+>
+> **2026-12-01 (same day — Subject Catalog edit also confirms, fix):** the confirm-before-save added
+> to the Subjects prospectus page's Edit modal (above) didn't cover **Subject Catalog**
+> (`academics:subject_catalog`, Academic Setup) — a separate admin page built on the shared
+> `core.crud.EntityFormView`/`partials/_entity_form_modal.html` CRUD pattern (not
+> `_subject_edit_modal.html`). Rather than hardcoding `hx-confirm` into that one shared modal
+> template (which every other admin CRUD page — Rooms, Programs, Majors, etc. — also renders, and
+> which don't need this friction), `EntityFormView` gained an opt-in `edit_confirm_message` class
+> attribute (a `"...{obj}..."` format string, applied only when editing, never on create) that
+> `SubjectCatalogFormView` now sets to the same "Proceed with editing {obj}? This changes the
+> subject catalog school-wide." message used elsewhere — every other entity leaves it `None` and
+> stays confirm-free, confirmed by `academics.tests.SubjectCatalogEditConfirmTests`'s own regression
+> guard (edits a Room through the same shared modal, asserts no `hx-confirm` leaked onto it).
 
 **Enrollment is out of scope.** CITCI GradeTrack does not handle student enrollment — that is the
 Registrar's own process, outside this system entirely. GradeTrack only stores each class's official

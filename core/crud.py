@@ -105,16 +105,26 @@ class EntityFormView(View):
     modal_title_create = "Add"
     modal_title_edit = "Edit"
     refresh_event = "refreshTable"
+    #: Opt-in per-entity confirmation before an EDIT (never shown on create,
+    #: since there's nothing to overwrite yet) -- a format string with an
+    #: "{obj}" placeholder, e.g. "Proceed with editing {obj}?". None (the
+    #: default) means no confirmation, which is most entities' current
+    #: behavior; set this only where accidentally overwriting a shared,
+    #: school-wide record is a real risk (see SubjectCatalogFormView).
+    edit_confirm_message = None
 
     def get_object(self, pk):
         return get_object_or_404(self.model, pk=pk) if pk else None
 
     def get_context(self, request, form, obj):
-        return {
+        context = {
             "form": form,
             "object": obj,
             "modal_title": self.modal_title_edit if obj else self.modal_title_create,
         }
+        if obj and self.edit_confirm_message:
+            context["edit_confirm_message"] = self.edit_confirm_message.format(obj=obj)
+        return context
 
     def get(self, request, pk=None):
         obj = self.get_object(pk)

@@ -321,6 +321,7 @@ class SubjectCatalogFormView(RoleRequiredMixin, EntityFormView):
     refresh_event = "refreshSubjectCatalog"
     modal_title_create = "Add Subject"
     modal_title_edit = "Edit Subject"
+    edit_confirm_message = "Proceed with editing {obj}? This changes the subject catalog school-wide."
 
 
 class SubjectCatalogDeleteView(RoleRequiredMixin, EntityDeleteView):

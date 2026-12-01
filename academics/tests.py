@@ -2472,6 +2472,37 @@ class EditSubjectCodeTests(TeachingAssignmentTestBase):
         self.assertEqual(response.status_code, 403)
 
 
+class SubjectCatalogEditConfirmTests(TeachingAssignmentTestBase):
+    """Subject Catalog (Academic Setup, admin-only) uses the same shared
+    core.crud.EntityFormView as every other admin CRUD page -- its new
+    opt-in edit_confirm_message hook is what SubjectCatalogFormView uses so
+    editing a subject here gets the same "proceed with editing" confirm as
+    the Subjects prospectus page, without forcing a confirm onto every
+    other entity that reuses the same generic modal (Rooms, Programs, etc,
+    which don't set edit_confirm_message and so stay confirm-free)."""
+
+    def test_edit_form_carries_the_confirm_message(self):
+        subject = Subject.objects.create(code="CATALOG1", title="X", units=Decimal("3.0"))
+        self.client.force_login(self.admin)
+        response = self.client.get(reverse("academics:subject_catalog_edit", args=[subject.pk]))
+        self.assertContains(response, "hx-confirm=")
+        self.assertContains(response, "Proceed with editing CATALOG1")
+
+    def test_add_form_has_no_confirm_message(self):
+        """Never on create -- there's nothing to overwrite yet."""
+        self.client.force_login(self.admin)
+        response = self.client.get(reverse("academics:subject_catalog_create"))
+        self.assertNotContains(response, "hx-confirm=")
+
+    def test_other_entities_using_the_shared_modal_stay_confirm_free(self):
+        """A regression guard: the opt-in hook must not leak a default
+        confirm onto entities that never set edit_confirm_message."""
+        room = Room.objects.create(name="Room 101")
+        self.client.force_login(self.admin)
+        response = self.client.get(reverse("academics:room_edit", args=[room.pk]))
+        self.assertNotContains(response, "hx-confirm=")
+
+
 class SubjectOfferingTestBase(TestCase):
     """One program (BSED) with two majors (English, Social Studies), each
     with one 1st-Year section, sharing a General Education subject in
